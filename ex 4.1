@@ -1,0 +1,78 @@
+
+
+PRAGMA foreign_keys = ON;
+
+DROP TABLE IF EXISTS FeePayments;
+
+CREATE TABLE FeePayments (
+  payment_id   INTEGER PRIMARY KEY,
+  student_name TEXT NOT NULL,
+  amount       NUMERIC NOT NULL,
+  payment_date TEXT NOT NULL,   -- store ISO-8601 'YYYY-MM-DD'
+  CHECK (amount > 0)
+);
+
+-- Part A: 
+BEGIN TRANSACTION;
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date) VALUES
+  (1, 'Ashish',  5000.00, '2024-06-01'),
+  (2, 'Smaran',  4500.00, '2024-06-02'),
+  (3, 'Vaibhav', 5500.00, '2024-06-03');
+COMMIT;
+
+-- Verify: 
+SELECT * FROM FeePayments ORDER BY payment_id;
+
+-- Part B: 
+BEGIN TRANSACTION;
+SAVEPOINT sp_b;
+
+
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (4, 'Kiran', 4700.00, '2024-06-08');
+
+
+-- Use OR IGNORE to prevent script stop; then roll back to enforce atomicity.
+INSERT OR IGNORE INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (1, 'Ashish', -120.00, '2024-06-09');
+
+
+ROLLBACK TO sp_b;
+RELEASE sp_b;
+COMMIT;
+
+SELECT * FROM FeePayments ORDER BY payment_id;
+
+-- Part C: 
+BEGIN TRANSACTION;
+SAVEPOINT sp_c;
+
+
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (5, 'Sneha', 4700.00, '2024-06-08');
+
+INSERT OR IGNORE INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (6, NULL, 4900.00, '2024-06-09');
+
+ROLLBACK TO sp_c;
+RELEASE sp_c;
+COMMIT;
+
+-- Verify: 
+SELECT * FROM FeePayments ORDER BY payment_id;
+
+/* ------ Part D ------- */
+BEGIN TRANSACTION;
+
+-- Commit Sneha (id=7) per final sample
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (7, 'Sneha', 4700.00, '2024-06-08T00:00:00.000Z');
+
+-- Commit Arjun (id=8) per final sample
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (8, 'Arjun', 4900.00, '2024-06-09T00:00:00.000Z');
+
+COMMIT;
+
+-- Final sample output: 1, 2, 3, 7, 8
+SELECT * FROM FeePayments ORDER BY payment_id;
